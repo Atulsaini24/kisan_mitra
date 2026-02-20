@@ -1,15 +1,16 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, Mic, MessageSquare, Camera, CloudSun, BookOpen } from "lucide-react";
+import { Home, Mic, MessageSquare, Camera, CloudSun, BookOpen, History, Users } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { path: "/", icon: Home, labelKey: "home" },
-  { path: "/voice", icon: Mic, labelKey: "voiceAdvisory" },
-  { path: "/chat", icon: MessageSquare, labelKey: "textChat" },
   { path: "/scan", icon: Camera, labelKey: "scanCrop" },
+  { path: "/history", icon: History, labelKey: "history" },
+  { path: "/chat", icon: MessageSquare, labelKey: "textChat" },
+  { path: "/voice", icon: Mic, labelKey: "voiceAdvisory" },
+  { path: "/social", icon: Users, labelKey: "community" },
   { path: "/weather", icon: CloudSun, labelKey: "weather" },
-  { path: "/knowledge", icon: BookOpen, labelKey: "knowledgeBase" },
 ];
 
 const BottomNav = () => {

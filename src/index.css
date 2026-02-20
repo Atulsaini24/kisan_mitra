@@ -114,7 +114,117 @@
     font-family: 'Noto Sans', sans-serif;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: 'Poppins', sans-serif;
   }
+}
+
+/* Fix for Leaflet tiles in Tailwind */
+.leaflet-tile {
+  max-width: none !important;
+}
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+/* Hide Google Translate Toolbar */
+/* Hide Google Translate Toolbar */
+.goog-te-banner-frame.skiptranslate,
+.goog-te-banner-frame,
+.skiptranslate iframe,
+iframe.goog-te-banner-frame {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  width: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  top: -1000px !important;
+  left: -1000px !important;
+  z-index: -1 !important;
+}
+
+@keyframes scan {
+  0% {
+    top: 0%
+  }
+
+  50% {
+    top: 100%
+  }
+
+  100% {
+    top: 0%
+  }
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.animate-scan {
+  animation: scan 3s linear infinite;
+}
+
+.animate-radar {
+  animation: radar-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Reset body position forced by Google Translate */
+body {
+  top: 0px !important;
+  position: static !important;
+  margin-top: 0px !important;
+  min-height: 100vh !important;
+}
+
+/* Hide Google Translate Element */
+#google_translate_element {
+  /* DO NOT use display: none, it prevents loading */
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+}
+
+/* Hide detailed tooltip */
+.goog-tooltip,
+#goog-gt-tt,
+.goog-te-balloon-frame {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.goog-tooltip:hover {
+  display: none !important;
+}
+
+.goog-text-highlight {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  /* Prevent hover triggering the popup */
 }

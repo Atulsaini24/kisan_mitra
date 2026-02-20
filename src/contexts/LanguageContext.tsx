@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-export type Language = "en" | "hi" | "ta" | "te" | "kn" | "mr" | "bn";
+export type Language = "en" | "hi" | "ta" | "te" | "kn" | "mr" | "bn" | "pa";
 
 interface LanguageInfo {
   code: Language;
@@ -17,94 +17,10 @@ export const LANGUAGES: LanguageInfo[] = [
   { code: "kn", name: "Kannada", nativeName: "ಕನ್ನಡ", icon: "🇮🇳" },
   { code: "mr", name: "Marathi", nativeName: "मराठी", icon: "🇮🇳" },
   { code: "bn", name: "Bengali", nativeName: "বাংলা", icon: "🇮🇳" },
+  { code: "pa", name: "Punjabi", nativeName: "ਪੰਜਾਬੀ", icon: "🇮🇳" },
 ];
 
-type Translations = Record<string, Record<Language, string>>;
-
-const translations: Translations = {
-  appName: { en: "KisanMitra", hi: "किसानमित्र", ta: "KisanMitra", te: "KisanMitra", kn: "KisanMitra", mr: "किसानमित्र", bn: "কিসানমিত্র" },
-  tagline: {
-    en: "Your AI Farm Advisor",
-    hi: "आपका AI कृषि सलाहकार",
-    ta: "உங்கள் AI விவசாய ஆலோசகர்",
-    te: "మీ AI వ్యవసాయ సలహాదారు",
-    kn: "ನಿಮ್ಮ AI ಕೃಷಿ ಸಲಹೆಗಾರ",
-    mr: "तुमचा AI शेती सल्लागार",
-    bn: "আপনার AI কৃষি উপদেষ্টা",
-  },
-  startAdvisory: {
-    en: "Start Advisory",
-    hi: "सलाह शुरू करें",
-    ta: "ஆலோசனை தொடங்கு",
-    te: "సలహా ప్రారంభించండి",
-    kn: "ಸಲಹೆ ಪ್ರಾರಂಭಿಸಿ",
-    mr: "सल्ला सुरू करा",
-    bn: "পরামর্শ শুরু করুন",
-  },
-  scanCrop: {
-    en: "Scan Crop",
-    hi: "फसल स्कैन करें",
-    ta: "பயிர் ஸ்கேன்",
-    te: "పంట స్కాన్",
-    kn: "ಬೆಳೆ ಸ್ಕ್ಯಾನ್",
-    mr: "पीक स्कॅन करा",
-    bn: "ফসল স্ক্যান",
-  },
-  textChat: {
-    en: "Text Chat",
-    hi: "टेक्स्ट चैट",
-    ta: "உரை அரட்டை",
-    te: "టెక్స్ట్ చాట్",
-    kn: "ಪಠ್ಯ ಚಾಟ್",
-    mr: "मजकूर चॅट",
-    bn: "টেক্সট চ্যাট",
-  },
-  weather: {
-    en: "Weather",
-    hi: "मौसम",
-    ta: "வானிலை",
-    te: "వాతావరణం",
-    kn: "ಹವಾಮಾನ",
-    mr: "हवामान",
-    bn: "আবহাওয়া",
-  },
-  knowledgeBase: {
-    en: "Knowledge Base",
-    hi: "ज्ञान भंडार",
-    ta: "அறிவுத் தளம்",
-    te: "జ్ఞాన భాండాగారం",
-    kn: "ಜ್ಞಾನ ಸಂಗ್ರಹ",
-    mr: "ज्ञान भांडार",
-    bn: "জ্ঞান ভাণ্ডার",
-  },
-  selectLanguage: {
-    en: "Select Language",
-    hi: "भाषा चुनें",
-    ta: "மொழியைத் தேர்ந்தெடுக்கவும்",
-    te: "భాషను ఎంచుకోండి",
-    kn: "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
-    mr: "भाषा निवडा",
-    bn: "ভাষা নির্বাচন করুন",
-  },
-  voiceAdvisory: {
-    en: "Voice Advisory",
-    hi: "वॉइस सलाह",
-    ta: "குரல் ஆலோசனை",
-    te: "వాయిస్ సలహా",
-    kn: "ಧ್ವನಿ ಸಲಹೆ",
-    mr: "व्हॉइस सल्ला",
-    bn: "ভয়েস পরামর্শ",
-  },
-  home: {
-    en: "Home",
-    hi: "होम",
-    ta: "முகப்பு",
-    te: "హోమ్",
-    kn: "ಮುಖಪುಟ",
-    mr: "होम",
-    bn: "হোম",
-  },
-};
+import { translations } from "@/data/translations";
 
 interface LanguageContextType {
   language: Language;
@@ -114,15 +30,111 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+// Extend Window interface to include googleTranslateElementInit
+declare global {
+  interface Window {
+    googleTranslateElementInit: () => void;
+    google: any; // Google Translate object
+  }
+}
+
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem("kisanmitra-lang");
     return (saved as Language) || "en";
   });
 
-  const setLanguage = (lang: Language) => {
+  const [scriptLoaded, setScriptLoaded] = useState(false);
+
+  useEffect(() => {
+    // 1. Ensure the target div exists
+    let targetDiv = document.getElementById('google_translate_element');
+    if (!targetDiv) {
+      targetDiv = document.createElement('div');
+      targetDiv.id = 'google_translate_element';
+      // Let CSS handle hiding (refer to index.css)
+      document.body.appendChild(targetDiv);
+    }
+
+    // 2. Add Initialization Function to Window
+    window.googleTranslateElementInit = () => {
+      new window.google.translate.TranslateElement(
+        {
+          pageLanguage: 'en',
+          includedLanguages: 'en,hi,ta,te,kn,mr,bn,pa',
+          layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+          autoDisplay: false,
+        },
+        'google_translate_element'
+      );
+      setScriptLoaded(true);
+      console.log("Google Translate Script Initialized");
+    };
+
+    // 3. Add Google Translate Script Dynamically
+    if (!document.getElementById('google-translate-script')) {
+      const script = document.createElement('script');
+      script.id = 'google-translate-script';
+      script.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+      script.async = true;
+      document.body.appendChild(script);
+    } else {
+      setScriptLoaded(true);
+    }
+  }, []);
+
+  // Watch for language changes and apply them via DOM
+  useEffect(() => {
+    if (!scriptLoaded) return;
+
+    const intervalId = setInterval(() => {
+      const googleSelect = document.querySelector(".goog-te-combo") as HTMLSelectElement;
+
+      // Aggressively hide the top banner frame if it appears
+      const bannerFrame = document.querySelector(".goog-te-banner-frame");
+      if (bannerFrame) {
+        (bannerFrame as HTMLElement).style.display = "none";
+      }
+      document.body.style.top = "0px"; // Force body top 0
+
+      if (googleSelect) {
+        if (googleSelect.value !== language) {
+          googleSelect.value = language;
+          googleSelect.dispatchEvent(new Event("change"));
+        }
+        clearInterval(intervalId);
+      }
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [language, scriptLoaded]);
+
+  const setLanguage = async (lang: Language) => {
+    // Unlock voice service on any language switch (user interaction)
+    const { voiceService } = await import("@/services/voice.service");
+    await voiceService.unlock();
+
     setLanguageState(lang);
     localStorage.setItem("kisanmitra-lang", lang);
+
+    // Set Cookie (Crucial for persistence and auto-translation)
+    // We set it for both root path and current path to cover all bases
+    const cookieValue = `/en/${lang}`;
+    document.cookie = `googtrans=${cookieValue}; path=/; domain=${window.location.hostname}`;
+    document.cookie = `googtrans=${cookieValue}; path=/`;
+
+    // Try to change immediately via DOM
+    const googleSelect = document.querySelector(".goog-te-combo") as HTMLSelectElement;
+    if (googleSelect) {
+      googleSelect.value = lang;
+      googleSelect.dispatchEvent(new Event("change"));
+    }
+
+    // Reload to ensure the cookie is picked up by Google Translate script
+    // This is often necessary for the first switch or if the DOM method fails
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
   };
 
   const t = (key: string): string => {

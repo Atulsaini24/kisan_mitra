@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model diagnoses {
+  id              String    @id @default(uuid()) @db.Uuid
+  user_id         String? // Removed @db.Uuid to match User.id (CUID)
+  image_url       String
+  disease_name    String
+  scientific_name String?
+  confidence      Float
+  severity        String?
+  treatment       Json?
+  crop_type       String?
+  field_size      Float?
+  location_lat    Float?
+  location_lng    Float?
+  location_name   String?
+  weather_data    Json?
+  quality_score   Float?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  user                 User?                  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  diagnosis_follow_ups diagnosis_follow_ups[]
+  diseaseReports       DiseaseReport[]
+
+  // Indexes
+  @@index([user_id])
+  @@index([created_at(sort: Desc)])
+}
+
+model diagnosis_follow_ups {
+  id              String    @id @default(uuid()) @db.Uuid
+  diagnosis_id    String?   @db.Uuid
+  user_id         String?
+  image_url       String?
+  notes           String?
+  recovery_status String?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  user      User?      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  diagnosis diagnoses? @relation(fields: [diagnosis_id], references: [id], onDelete: Cascade)
+}
+
+// Better Auth Models
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  image         String?
+  emailVerified Boolean?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+
+  // Custom fields
+  phone                String?                @unique
+  diagnoses            diagnoses[]
+  diagnosis_follow_ups diagnosis_follow_ups[]
+
+  // Community relations
+  communityPosts    CommunityPost[]
+  communityComments CommunityComment[]
+  communityLikes    CommunityLike[]
+
+  // Disease outbreak tracking
+  diseaseReports DiseaseReport[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id           String    @id @default(cuid())
+  userId       String
+  accountId    String
+  providerId   String
+  accessToken  String?
+  refreshToken String?
+  expiresAt    DateTime?
+  password     String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime? @updatedAt // Optional based on version
+
+  @@map("verification")
+}
+
+// Community Features
+
+model CommunityPost {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String
+  title         String
+  content       String
+  images        String[]
+  category      String?
+  likesCount    Int      @default(0)
+  commentsCount Int      @default(0)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments CommunityComment[]
+  likes    CommunityLike[]
+
+  @@index([userId])
+  @@index([category])
+  @@index([createdAt(sort: Desc)])
+  @@map("community_posts")
+}
+
+model CommunityComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  postId    String   @db.Uuid
+  userId    String
+  content   String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("community_comments")
+}
+
+model CommunityLike {
+  postId    String   @db.Uuid
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([postId])
+  @@index([userId])
+  @@map("community_likes")
+}
+
+// Disease Outbreak Tracking
+
+model DiseaseReport {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String
+  diagnosisId   String?  @db.Uuid  // Link to original diagnosis
+  diseaseType   String
+  cropType      String
+  latitude      Float
+  longitude     Float
+  locationName  String?
+  severity      Int      // 1-5 scale
+  confidence    Float    // AI confidence score
+  imageUrl      String?
+  verified      Boolean  @default(false)
+  notes         String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  diagnosis diagnoses? @relation(fields: [diagnosisId], references: [id], onDelete: SetNull)
+
+  @@index([latitude, longitude])
+  @@index([diseaseType, createdAt])
+  @@index([cropType, createdAt])
+  @@index([userId])
+  @@map("disease_reports")
+}
+
+model OutbreakAlert {
+  id            String   @id @default(uuid()) @db.Uuid
+  region        String   // State/District/Village
+  diseaseType   String
+  cropType      String
+  riskLevel     String   // LOW, MEDIUM, HIGH, CRITICAL
+  centerLat     Float
+  centerLng     Float
+  radiusKm      Float    // Affected radius in kilometers
+  affectedCount Int      // Number of reports in cluster
+  prediction    Json?    // ML model output
+  alertSent     Boolean  @default(false)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([diseaseType, active])
+  @@index([riskLevel, active])
+  @@index([createdAt(sort: Desc)])
+  @@map("outbreak_alerts")
+}
